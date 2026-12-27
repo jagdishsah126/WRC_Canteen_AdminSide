@@ -4,6 +4,8 @@ Single-device, offline-first PWA for running the WRC Hostel Canteen from the ope
 
 No backend, no accounts, no student app. All data stays in the browser's local storage on this device.
 
+> **New to the app?** Read the plain-language operator guide: [Guide.md](Guide.md)
+
 ## Features
 
 - **Students**: Name, Roll No, Veg/Non-Veg, start date, active/inactive.

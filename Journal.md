@@ -44,3 +44,19 @@
 - `npm test` — 12 passed, 0 failed.
 - `npm run build` — production build + PWA service worker generated.
 - Headless browser smoke test (Brave/Playwright) — passed: student add/backfill, auto-mark rules, extras, additional, range cancel/restore, bills, payments, edit-day jump, guests, rate save, export/import backup, reload persistence, search, offline reload and PWA service worker.
+
+## 2026-12-27 — Cleanup and operator guide
+
+| Date | Step | File | Purpose | Added | Removed |
+| --- | --- | --- | --- | ---: | ---: |
+| 2026-12-27 | Cleanup and guide | `.gitignore` | Ignore local `.vercel` project link folder | 3 | 0 |
+| 2026-12-27 | Cleanup and guide | `package.json` | Remove unused `@vercel/analytics` dependency | 0 | 1 |
+| 2026-12-27 | Cleanup and guide | `package-lock.json` | Remove lockfile entries for `@vercel/analytics` | 0 | 43 |
+| 2026-12-27 | Cleanup and guide | `Guide.md` | Add plain-language full operator tutorial for canteen owner | 260 | 0 |
+| 2026-12-27 | Cleanup and guide | `README.md` | Link to `Guide.md` from project overview | 2 | 0 |
+
+### Verification
+
+- `npx tsc` — passed.
+- `npm test` — 12 passed, 0 failed.
+- `npm run build` — production build + PWA service worker generated.
