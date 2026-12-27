@@ -172,8 +172,8 @@ export const StudentModal: React.FC<StudentModalProps> = ({
         </div>
 
         <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 p-3 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
-          <strong>Auto-marked from start date:</strong> Morning + Dinner daily, Paneer every Monday,
-          and Masu on Wednesday &amp; Saturday for Non-Veg. Egg and Additional are added manually.
+          <strong>Auto-marked from start date:</strong> Morning + Dinner daily. Paneer, Masu, Egg
+          and Additional are added manually when needed.
         </div>
 
         {error && (

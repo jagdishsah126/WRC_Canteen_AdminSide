@@ -232,7 +232,7 @@ export const DailyRegister: React.FC<DailyRegisterProps> = ({
           </div>
           <div className="flex items-center justify-between text-xs">
             <span className="text-[10.5px] text-amber-800/80 dark:text-amber-200/80">
-              Auto: Morning + Dinner daily • Paneer Mon • Masu Wed &amp; Sat (Non-Veg)
+              Auto: Morning + Dinner daily • Paneer, Masu &amp; Egg manual
             </span>
             <span className="font-bold text-amber-900 dark:text-amber-100 shrink-0 ml-2">
               Total: Rs. {summary.total}

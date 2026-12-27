@@ -63,26 +63,33 @@ test('weekday helper returns correct weekday', () => {
   assert.equal(getISOWeekday(SATURDAY), 6);
 });
 
-test('Monday default: morning+dinner eaten, paneer auto for veg and non-veg, no masu or egg', () => {
+test('Monday default: only morning+dinner auto-marked; paneer, masu and egg stay 0', () => {
   for (const student of [vegStudent, nonVegStudent]) {
     const record = createDefaultDayRecord(student, MONDAY, DEFAULT_RATES);
     assert.equal(record.morningFood.eaten, true);
     assert.equal(record.morningFood.price, 72);
     assert.equal(record.dinner.eaten, true);
     assert.equal(record.dinner.price, 72);
-    assert.equal(record.paneer.quantity, 1);
+    assert.equal(record.paneer.quantity, 0);
     assert.equal(record.paneer.unitPrice, 75);
     assert.equal(record.masu.quantity, 0);
+    assert.equal(record.masu.unitPrice, 75);
     assert.equal(record.egg.quantity, 0);
+    assert.equal(record.egg.unitPrice, 30);
     assert.equal(record.additional.length, 0);
   }
 });
 
-test('Wednesday & Saturday: masu auto only for non-veg students', () => {
+test('Wednesday & Saturday: paneer and masu never auto-marked for veg or non-veg', () => {
   for (const date of [WEDNESDAY, SATURDAY]) {
-    assert.equal(createDefaultDayRecord(nonVegStudent, date, DEFAULT_RATES).masu.quantity, 1);
-    assert.equal(createDefaultDayRecord(vegStudent, date, DEFAULT_RATES).masu.quantity, 0);
-    assert.equal(createDefaultDayRecord(nonVegStudent, date, DEFAULT_RATES).paneer.quantity, 0);
+    for (const student of [vegStudent, nonVegStudent]) {
+      const record = createDefaultDayRecord(student, date, DEFAULT_RATES);
+      assert.equal(record.morningFood.eaten, true);
+      assert.equal(record.dinner.eaten, true);
+      assert.equal(record.paneer.quantity, 0);
+      assert.equal(record.masu.quantity, 0);
+      assert.equal(record.egg.quantity, 0);
+    }
   }
 });
 
@@ -98,6 +105,7 @@ test('calculateDayCost sums meals, extras and multiple additional items', () => 
   const record = {
     ...base,
     morningFood: { ...base.morningFood, eaten: false },
+    paneer: { quantity: 1, unitPrice: 75 },
     egg: { quantity: 2, unitPrice: 30 },
     additional: [
       { id: 'a1', remark: 'Extra rice', price: 15 },
@@ -118,12 +126,16 @@ test('whole-day cancel clears meals, extras and additional to Rs. 0', () => {
   const base = createDefaultDayRecord(nonVegStudent, MONDAY, DEFAULT_RATES);
   const withExtras = {
     ...base,
+    paneer: { quantity: 1, unitPrice: 75 },
+    masu: { quantity: 1, unitPrice: 75 },
     egg: { quantity: 1, unitPrice: 30 },
     additional: [{ id: 'a1', remark: 'Curd', price: 20 }],
   };
   const cancelled = applyCancelScope(withExtras, 'whole');
   assert.equal(calculateDayCost(cancelled).totalCost, 0);
   assert.equal(isDayFullySkipped(cancelled), true);
+  assert.equal(cancelled.paneer.quantity, 0);
+  assert.equal(cancelled.masu.quantity, 0);
   assert.equal(cancelled.additional.length, 0);
 });
 
@@ -139,7 +151,11 @@ test('single meal cancel only clears that meal; day is not fully skipped', () =>
 });
 
 test('aggregateStudentMonth totals days, items and additional', () => {
-  const monday = createDefaultDayRecord(nonVegStudent, MONDAY, DEFAULT_RATES);
+  const monday = {
+    ...createDefaultDayRecord(nonVegStudent, MONDAY, DEFAULT_RATES),
+    paneer: { quantity: 1, unitPrice: 75 },
+    masu: { quantity: 1, unitPrice: 75 },
+  };
   const tuesday = {
     ...createDefaultDayRecord(nonVegStudent, TUESDAY, DEFAULT_RATES),
     morningFood: { eaten: false, price: 72 },
@@ -155,11 +171,13 @@ test('aggregateStudentMonth totals days, items and additional', () => {
   assert.equal(summary.dinnerCost, 144);
   assert.equal(summary.paneerQuantity, 1);
   assert.equal(summary.paneerCost, 75);
+  assert.equal(summary.masuQuantity, 1);
+  assert.equal(summary.masuCost, 75);
   assert.equal(summary.eggQuantity, 1);
   assert.equal(summary.eggCost, 30);
   assert.equal(summary.additionalTotal, 10);
   assert.equal(summary.additionalEntries, 1);
-  assert.equal(summary.totalAmount, 72 + 144 + 75 + 30 + 10);
+  assert.equal(summary.totalAmount, 72 + 144 + 75 + 75 + 30 + 10);
 });
 
 test('payment status: due / partial / paid / no bill', () => {

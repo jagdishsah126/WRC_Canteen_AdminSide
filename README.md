@@ -1,6 +1,6 @@
 # 🍱 WRC Canteen Manager
 
-Single-device, offline-first PWA for running the WRC Hostel Canteen from the operator's side. Manage students, auto-mark daily meals, record extras/cancellations, track monthly bills and payments, and keep guest entries — all in one place with a Bikram Sambat (BS) calendar.
+Single-device, offline-first PWA for running the WRC Hostel Canteen from the operator's side. Manage students, auto-mark Morning & Dinner daily, record extras/cancellations, track monthly bills and payments, and keep guest entries — all in one place with a Bikram Sambat (BS) calendar.
 
 No backend, no accounts, no student app. All data stays in the browser's local storage on this device.
 
@@ -11,9 +11,8 @@ No backend, no accounts, no student app. All data stays in the browser's local s
 - **Students**: Name, Roll No, Veg/Non-Veg, start date, active/inactive.
 - **Auto-marking from each student's start date** (never before):
   - Morning Food + Dinner every day. Missed days are filled automatically on next open (catch-up).
-  - **Paneer** every Monday for all students.
-  - **Masu** every Wednesday & Saturday for Non-Veg students only.
-  - **Egg / Omelette** is never auto-marked — add it manually on any day.
+  - **Paneer, Masu and Egg / Omelette** are **never auto-marked** — add them manually on any day with the quantity buttons.
+  - **Additional** items are added manually (remark + price).
 - **Daily Register**: BS date navigation (no future dates), search, day summary (students, morning, dinner, paneer, masu, egg, total), per-student meal toggles, extra quantity steppers, Additional items (remark + price, multiple, removable), cancel/restore a day.
 - **Cancellations**: single meal toggle, whole day (clears everything to Rs. 0), or date range for one student or all active students with whole / morning / dinner scope.
 - **Students & Bills**: monthly BS bill view with Billed / Collected / Due totals, per-student status (Paid / Partial / Due), student detail with price breakdown, payment editor (amount + date), day-by-day history, "Edit day" jump to the Daily Register, and student edit/delete.
@@ -28,8 +27,8 @@ No backend, no accounts, no student app. All data stays in the browser's local s
 | --- | ---: | --- |
 | Morning Food | 72 | Daily |
 | Dinner | 72 | Daily |
-| Paneer | 75 | Monday (all students) |
-| Masu | 75 | Wednesday & Saturday (Non-Veg only) |
+| Paneer | 75 | Never (manual) |
+| Masu | 75 | Never (manual) |
 | Egg / Omelette | 30 | Never (manual) |
 | Guest Food | 80 | — |
 

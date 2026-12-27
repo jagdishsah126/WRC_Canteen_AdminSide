@@ -5,8 +5,6 @@ import {
   Student,
   StudentDayRecord,
 } from '../types/canteen';
-import { getISOWeekday } from './nepaliDate';
-
 export const DEFAULT_RATES: Rates = {
   morningFood: 72,
   dinner: 72,
@@ -28,25 +26,20 @@ export function normalizeRates(input: Partial<Rates> | undefined | null): Rates 
 
 /**
  * Builds the auto-marked record for a student on a date.
- * Morning + Dinner are eaten; Paneer is auto-added on Monday for everyone;
- * Masu is auto-added on Wednesday & Saturday for non-veg students; Egg is manual.
+ * Only Morning + Dinner are auto-marked. Paneer, Masu and Egg are always manual.
  */
 export function createDefaultDayRecord(
   student: Student,
   date: string,
   rates: Rates
 ): StudentDayRecord {
-  const weekday = getISOWeekday(date); // 0 Sun ... 6 Sat
-  const isMonday = weekday === 1;
-  const autoMasu = student.type === 'nonveg' && (weekday === 3 || weekday === 6);
-
   return {
     studentId: student.id,
     date,
     morningFood: { eaten: true, price: rates.morningFood },
     dinner: { eaten: true, price: rates.dinner },
-    paneer: { quantity: isMonday ? 1 : 0, unitPrice: rates.paneer },
-    masu: { quantity: autoMasu ? 1 : 0, unitPrice: rates.masu },
+    paneer: { quantity: 0, unitPrice: rates.paneer },
+    masu: { quantity: 0, unitPrice: rates.masu },
     egg: { quantity: 0, unitPrice: rates.egg },
     additional: [],
     updatedAt: new Date().toISOString(),

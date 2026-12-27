@@ -60,3 +60,22 @@
 - `npx tsc` — passed.
 - `npm test` — 12 passed, 0 failed.
 - `npm run build` — production build + PWA service worker generated.
+
+## 2026-12-27 — Disable Paneer and Masu auto-marking
+
+| Date | Step | File | Purpose | Added | Removed |
+| --- | --- | --- | --- | ---: | ---: |
+| 2026-12-27 | Disable Paneer/Masu auto-mark | `src/utils/billing.ts` | Auto-mark only Morning + Dinner; Paneer, Masu and Egg default to quantity 0 | 3 | 10 |
+| 2026-12-27 | Disable Paneer/Masu auto-mark | `src/components/StudentModal.tsx` | Update auto-mark explanation to manual Paneer/Masu/Egg | 2 | 2 |
+| 2026-12-27 | Disable Paneer/Masu auto-mark | `src/pages/DailyRegister.tsx` | Update summary hint to show Paneer, Masu and Egg as manual | 1 | 1 |
+| 2026-12-27 | Disable Paneer/Masu auto-mark | `src/pages/Settings.tsx` | Update rate hints for Paneer and Masu to manual | 2 | 2 |
+| 2026-12-27 | Disable Paneer/Masu auto-mark | `scripts/test-cases.ts` | Assert Paneer/Masu never auto-marked; add them explicitly in cost/aggregate tests | 26 | 8 |
+| 2026-12-27 | Disable Paneer/Masu auto-mark | `README.md` | Update auto-mark rules and default rate table | 5 | 6 |
+| 2026-12-27 | Disable Paneer/Masu auto-mark | `Guide.md` | Update owner guide for manual Paneer/Masu/Egg entry | 10 | 6 |
+
+### Verification
+
+- `npx tsc` — passed.
+- `npm test` — 12 passed, 0 failed.
+- `npm run build` — production build + PWA service worker generated.
+- Headless browser check — Monday/Wednesday records have Paneer/Masu at 0 automatically; manual +/- adds Rs. 75 each and updates daily/monthly totals.

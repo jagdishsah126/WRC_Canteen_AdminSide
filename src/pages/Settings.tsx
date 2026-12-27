@@ -24,8 +24,8 @@ interface SettingsPageProps {
 const RATE_FIELDS: Array<{ key: keyof Rates; label: string; hint: string }> = [
   { key: 'morningFood', label: 'Morning Food', hint: 'Auto-marked daily' },
   { key: 'dinner', label: 'Dinner', hint: 'Auto-marked daily' },
-  { key: 'paneer', label: 'Paneer', hint: 'Auto-marked Monday' },
-  { key: 'masu', label: 'Masu', hint: 'Auto Wed & Sat (Non-Veg)' },
+  { key: 'paneer', label: 'Paneer', hint: 'Manual — any day' },
+  { key: 'masu', label: 'Masu', hint: 'Manual — any day' },
   { key: 'egg', label: 'Egg / Omelette', hint: 'Manual — any day' },
   { key: 'guest', label: 'Guest Food', hint: 'Default guest rate per meal' },
 ];

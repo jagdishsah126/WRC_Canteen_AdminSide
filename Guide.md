@@ -11,8 +11,9 @@ A simple guide for the canteen owner / operator. No technical knowledge needed.
 This app keeps the canteen's daily meal record and monthly bills on **one phone or computer**.
 
 - Add students once (Name, Roll No, Veg or Non-Veg, Start Date).
-- Every day, meals are **marked automatically** for active students.
-- You only need to make changes when something is different — like a student skipping a meal, taking extra egg, or being on leave.
+- **Morning Food and Dinner** are marked automatically every day for active students.
+- **Paneer, Masu and Egg** are never automatic — add them by hand when a student takes them.
+- You only need to make changes when something is different — like a student skipping a meal, taking Paneer/Masu/Egg, or being on leave.
 - Monthly bills, payments, guest meals and backup are all inside the app.
 
 > **Very important:** The app is **offline and single-device**. Data is saved only inside the browser on the device where you use it. Use the same phone/browser every day, and **export a backup regularly**.
@@ -63,9 +64,9 @@ If any price is different, change it and tap **Save Rates**.
 ### What gets marked automatically (from the Start Date)
 
 - **Morning Food + Dinner** — automatically marked every day for every active student.
-- **Paneer** — automatically added every **Monday** for all students (Veg and Non-Veg).
-- **Masu** — automatically added every **Wednesday** and **Saturday** for **Non-Veg** students only.
-- **Egg / Omelette** — **never automatic**. Add it by hand when a student takes egg.
+- **Paneer** — **never automatic**. Tap **+** on Paneer when a student takes it.
+- **Masu** — **never automatic**. Tap **+** on Masu when a student takes it.
+- **Egg / Omelette** — **never automatic**. Tap **+** on Egg when a student takes it.
 
 If you add a student with an older Start Date, the app automatically fills the missed days from that date up to today.
 
@@ -214,6 +215,9 @@ Tap the **Dark Mode** switch to change the app's look (useful at night).
 **A student skipped Morning Food today. What do I do?**
 Open **Daily**, find the student, tap their **Morning** button. It becomes Skipped and Rs. 72 is removed. Tap again to undo.
 
+**A student took Paneer, Masu or eggs.**
+On their Daily card, tap **+** on **Paneer**, **Masu** or **Egg** as needed. Each **+** adds one piece at that item's price. Tap **−** to remove by mistake.
+
 **A student took 2 eggs.**
 On their Daily card, tap **+** on **Egg** twice. Each egg adds Rs. 30.
 
@@ -230,7 +234,7 @@ Go to **Bills**, open the student, find that day under **Daily Records**, and ta
 Open their bill in **Bills**, type the paid amount in **Amount Paid**, enter the date, and tap **Save Payment**. Status becomes **Partial** automatically.
 
 **A new student joined today.**
-Add them in **Bills → Add Student** with today's date as **Start Date**. Today's Morning, Dinner (and Monday Paneer if today is Monday) are auto-marked.
+Add them in **Bills → Add Student** with today's date as **Start Date**. Today's Morning and Dinner are auto-marked. Add Paneer, Masu or Egg by hand on their Daily card if they take them.
 
 **Do I need internet to use it?**
 No. After installing and opening it once, it works offline. Internet is only needed for installing or updating the app.
