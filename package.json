@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "tsx scripts/test-cases.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

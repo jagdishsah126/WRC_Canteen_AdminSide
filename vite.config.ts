@@ -8,11 +8,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'WRC Hostel Canteen Tracker',
-        short_name: 'WRC Hostel',
-        description: 'Track daily WRC Hostel canteen meals and calculate monthly bills with Nepali calendar',
+        name: 'WRC Canteen Manager',
+        short_name: 'Canteen Manager',
+        description: 'Offline canteen daily meal register, student bills and guest entries with Nepali calendar',
         theme_color: '#d97706',
         background_color: '#f8fafc',
         display: 'standalone',

@@ -121,22 +121,38 @@ export function isTodayISO(isoDate: string): boolean {
 }
 
 /**
+ * Returns weekday of an ISO date: 0 = Sunday ... 6 = Saturday.
+ */
+export function getISOWeekday(isoDate: string): number {
+  const [yearStr, monthStr, dayStr] = isoDate.split('-');
+  return new Date(Number(yearStr), Number(monthStr) - 1, Number(dayStr), 12, 0, 0).getDay();
+}
+
+/**
+ * Returns the BS month key used for payments: "YYYY-MM".
+ */
+export function getBSMonthKey(bsYear: number, bsMonthIndex: number): string {
+  return `${bsYear}-${String(bsMonthIndex + 1).padStart(2, '0')}`;
+}
+
+/**
  * Returns all ISO dates corresponding to a specific BS month (0-indexed month).
  */
 export function getISODatesForBSMonth(bsYear: number, bsMonthIndex: number): string[] {
   const dates: string[] = [];
-  try {
-    const daysInMonth = NepaliDate.getDaysInMonth(bsYear, bsMonthIndex);
-    for (let day = 1; day <= daysInMonth; day++) {
+  for (let day = 1; day <= 32; day++) {
+    try {
       const nepaliDate = new NepaliDate(bsYear, bsMonthIndex, day);
+      if (nepaliDate.getYear() !== bsYear || nepaliDate.getMonth() !== bsMonthIndex) break;
       const jsDate = nepaliDate.toJsDate();
       const year = jsDate.getFullYear();
       const month = String(jsDate.getMonth() + 1).padStart(2, '0');
       const date = String(jsDate.getDate()).padStart(2, '0');
       dates.push(`${year}-${month}-${date}`);
+    } catch {
+      // Day overflow / unsupported year — month has ended
+      break;
     }
-  } catch {
-    // Fallback if year is outside supported library range
   }
   return dates;
 }

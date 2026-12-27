@@ -1,72 +1,38 @@
 import React from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Calendar as CalendarIcon,
-  RotateCcw,
-  Check,
-  CheckCheck,
-} from 'lucide-react';
-import { isoToBS, isTodayISO } from '../utils/nepaliDate';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, RotateCcw } from 'lucide-react';
+import { isoToBS, getTodayISODate } from '../utils/nepaliDate';
 
 interface DateHeaderProps {
   currentDate: string; // ISO format "YYYY-MM-DD"
-  isSaved: boolean;
   onPrevDay: () => void;
   onNextDay: () => void;
   onToday: () => void;
-  onSaveDay?: () => void;
 }
 
 export const DateHeader: React.FC<DateHeaderProps> = ({
   currentDate,
-  isSaved,
   onPrevDay,
   onNextDay,
   onToday,
-  onSaveDay,
 }) => {
   const bs = isoToBS(currentDate);
-  const isCurrentDayToday = isTodayISO(currentDate);
+  const today = getTodayISODate();
+  const isCurrentDayToday = currentDate === today;
+  const canGoNext = currentDate < today;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 sticky top-0 z-30 shadow-xs">
-      <div className="max-w-md mx-auto">
-        {/* Top subtle brand bar */}
+    <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 sticky top-0 z-30 shadow-sm">
+      <div className="max-w-2xl mx-auto">
         <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 text-[11px]">
           <div className="flex items-center space-x-1 font-bold text-amber-600 dark:text-amber-400">
-            <span>🍱 WRC Hostel Canteen</span>
+            <span>🍱 WRC Canteen Manager</span>
           </div>
-
-          {/* Save Status Badge & Tick Button */}
-          {isCurrentDayToday ? (
-            <div className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 font-medium">
-              <CheckCheck className="w-3.5 h-3.5" />
-              <span>Today • Auto-Saved</span>
-            </div>
-          ) : isSaved ? (
-            <div className="flex items-center space-x-1.5">
-              <span className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200/60 dark:border-emerald-800/60">
-                <Check className="w-3 h-3 stroke-[3]" />
-                <span>Saved to Bill</span>
-              </span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onSaveDay}
-              className="flex items-center space-x-1 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold px-2.5 py-0.5 rounded-md shadow-xs animate-bounce transition"
-              title="Click the tick button to save this day to your bill"
-            >
-              <Check className="w-3.5 h-3.5 stroke-[3]" />
-              <span>Click to Save Day ✓</span>
-            </button>
-          )}
+          <div className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 font-medium">
+            <span>Auto-marked daily</span>
+          </div>
         </div>
 
-        {/* Main Navigation Row */}
         <div className="flex items-center justify-between">
-          {/* Previous Day Button */}
           <button
             onClick={onPrevDay}
             className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition active:scale-95"
@@ -75,7 +41,6 @@ export const DateHeader: React.FC<DateHeaderProps> = ({
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          {/* Center: BS Date Display */}
           <div className="text-center flex flex-col items-center">
             <div className="flex items-center space-x-1.5">
               <CalendarIcon className="w-4 h-4 text-amber-500" />
@@ -90,7 +55,6 @@ export const DateHeader: React.FC<DateHeaderProps> = ({
             </div>
           </div>
 
-          {/* Right: Next Day and Today Quick Action */}
           <div className="flex items-center space-x-1.5">
             {!isCurrentDayToday && (
               <button
@@ -106,7 +70,8 @@ export const DateHeader: React.FC<DateHeaderProps> = ({
 
             <button
               onClick={onNextDay}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition active:scale-95"
+              disabled={!canGoNext}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
               aria-label="Next day"
             >
               <ChevronRight className="w-5 h-5" />

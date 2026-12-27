@@ -1,205 +1,200 @@
-import { calculateDailyCost, aggregateMonthlySummary } from '../src/utils/billing';
-import { isoToBS } from '../src/utils/nepaliDate';
-import { DailyRecord } from '../src/types/canteen';
-import { INITIAL_DEFAULTS } from '../src/store/canteenStore';
+import assert from 'node:assert/strict';
+import {
+  applyCancelScope,
+  calculateDayCost,
+  createDefaultDayRecord,
+  aggregateStudentMonth,
+  getPaymentStatus,
+  isDayFullySkipped,
+  DEFAULT_RATES,
+  normalizeRates,
+} from '../src/utils/billing';
+import {
+  getDatesBetween,
+  getISOWeekday,
+  getISODatesForBSMonth,
+  isoToBS,
+} from '../src/utils/nepaliDate';
+import { Student } from '../src/types/canteen';
 
-console.log('🧪 Starting WRC Hostel Canteen Tracker Test Suite...\n');
+let passed = 0;
+let failed = 0;
 
-function assert(condition: boolean, message: string) {
-  if (!condition) {
-    console.error(`❌ FAILED: ${message}`);
-    process.exit(1);
-  } else {
-    console.log(`✅ PASSED: ${message}`);
+function test(name: string, fn: () => void) {
+  try {
+    fn();
+    passed += 1;
+    console.log(`✓ ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.error(`✗ ${name}`);
+    console.error(error);
   }
 }
 
-// Test Breakfast Default Setting: must be NOT eaten by default
-assert(INITIAL_DEFAULTS.breakfastEaten === false, 'Breakfast must be by default not eaten (false)');
+const vegStudent: Student = {
+  id: 'stu_veg',
+  name: 'Veg Student',
+  rollNo: '101',
+  type: 'veg',
+  startDate: '2026-12-01',
+  active: true,
+  createdAt: '2026-12-01T00:00:00.000Z',
+};
 
-// Helper to make mock daily record
-function makeRecord(overrides: Partial<DailyRecord> = {}): DailyRecord {
-  return {
-    date: '2026-09-12',
-    morningFood: { eaten: true, price: 72 },
-    dinner: { eaten: true, price: 72 },
-    breakfast: { eaten: false, item: '', price: 0, isIncomplete: false },
-    masu: { quantity: 0, unitPrice: 75 },
-    omelette: { quantity: 0, unitPrice: 30 },
-    createdAt: '2026-09-12T12:00:00.000Z',
-    updatedAt: '2026-09-12T12:00:00.000Z',
-    isSaved: true,
-    ...overrides,
+const nonVegStudent: Student = {
+  ...vegStudent,
+  id: 'stu_nonveg',
+  name: 'Non-Veg Student',
+  rollNo: '102',
+  type: 'nonveg',
+};
+
+// 2026-12-28 is Monday, 2026-12-30 Wednesday, 2027-01-02 Saturday, 2026-12-29 Tuesday.
+const MONDAY = '2026-12-28';
+const TUESDAY = '2026-12-29';
+const WEDNESDAY = '2026-12-30';
+const SATURDAY = '2027-01-02';
+
+test('weekday helper returns correct weekday', () => {
+  assert.equal(getISOWeekday(MONDAY), 1);
+  assert.equal(getISOWeekday(TUESDAY), 2);
+  assert.equal(getISOWeekday(WEDNESDAY), 3);
+  assert.equal(getISOWeekday(SATURDAY), 6);
+});
+
+test('Monday default: morning+dinner eaten, paneer auto for veg and non-veg, no masu or egg', () => {
+  for (const student of [vegStudent, nonVegStudent]) {
+    const record = createDefaultDayRecord(student, MONDAY, DEFAULT_RATES);
+    assert.equal(record.morningFood.eaten, true);
+    assert.equal(record.morningFood.price, 72);
+    assert.equal(record.dinner.eaten, true);
+    assert.equal(record.dinner.price, 72);
+    assert.equal(record.paneer.quantity, 1);
+    assert.equal(record.paneer.unitPrice, 75);
+    assert.equal(record.masu.quantity, 0);
+    assert.equal(record.egg.quantity, 0);
+    assert.equal(record.additional.length, 0);
+  }
+});
+
+test('Wednesday & Saturday: masu auto only for non-veg students', () => {
+  for (const date of [WEDNESDAY, SATURDAY]) {
+    assert.equal(createDefaultDayRecord(nonVegStudent, date, DEFAULT_RATES).masu.quantity, 1);
+    assert.equal(createDefaultDayRecord(vegStudent, date, DEFAULT_RATES).masu.quantity, 0);
+    assert.equal(createDefaultDayRecord(nonVegStudent, date, DEFAULT_RATES).paneer.quantity, 0);
+  }
+});
+
+test('Tuesday: no paneer or masu auto-marked', () => {
+  const record = createDefaultDayRecord(nonVegStudent, TUESDAY, DEFAULT_RATES);
+  assert.equal(record.paneer.quantity, 0);
+  assert.equal(record.masu.quantity, 0);
+  assert.equal(record.egg.quantity, 0);
+});
+
+test('calculateDayCost sums meals, extras and multiple additional items', () => {
+  const base = createDefaultDayRecord(nonVegStudent, MONDAY, DEFAULT_RATES);
+  const record = {
+    ...base,
+    morningFood: { ...base.morningFood, eaten: false },
+    egg: { quantity: 2, unitPrice: 30 },
+    additional: [
+      { id: 'a1', remark: 'Extra rice', price: 15 },
+      { id: 'a2', remark: 'Curd', price: 25 },
+    ],
   };
-}
-
-// Case 1: Default Day (Breakfast by default not eaten: 72 + 0 + 72 = 144)
-const caseDefault = makeRecord();
-const resDefault = calculateDailyCost(caseDefault);
-assert(resDefault.totalCost === 144, `Case 1 Default Day (no breakfast): expected 144, got ${resDefault.totalCost}`);
-
-// Case 2: Normal Day with Breakfast Chowmein 50
-const case2 = makeRecord({
-  breakfast: { eaten: true, item: 'Chowmein', price: 50, isIncomplete: false },
+  const cost = calculateDayCost(record);
+  assert.equal(cost.morningFoodCost, 0);
+  assert.equal(cost.dinnerCost, 72);
+  assert.equal(cost.paneerCost, 75);
+  assert.equal(cost.masuCost, 0);
+  assert.equal(cost.eggCost, 60);
+  assert.equal(cost.additionalCost, 40);
+  assert.equal(cost.totalCost, 247);
 });
-const res2 = calculateDailyCost(case2);
-assert(res2.totalCost === 194, `Case 2 Normal Day with Breakfast: expected 194, got ${res2.totalCost}`);
 
-// Case 3: Multiple extras (Morning Food 72 + Breakfast Momo 100 + Dinner 72 + Masu 2 + Omelette 3)
-const case3 = makeRecord({
-  breakfast: { eaten: true, item: 'Momo', price: 100, isIncomplete: false },
-  masu: { quantity: 2, unitPrice: 75 },
-  omelette: { quantity: 3, unitPrice: 30 },
+test('whole-day cancel clears meals, extras and additional to Rs. 0', () => {
+  const base = createDefaultDayRecord(nonVegStudent, MONDAY, DEFAULT_RATES);
+  const withExtras = {
+    ...base,
+    egg: { quantity: 1, unitPrice: 30 },
+    additional: [{ id: 'a1', remark: 'Curd', price: 20 }],
+  };
+  const cancelled = applyCancelScope(withExtras, 'whole');
+  assert.equal(calculateDayCost(cancelled).totalCost, 0);
+  assert.equal(isDayFullySkipped(cancelled), true);
+  assert.equal(cancelled.additional.length, 0);
 });
-const res3 = calculateDailyCost(case3);
-assert(res3.totalCost === 484, `Case 3 Multiple Extras: expected 484, got ${res3.totalCost}`);
 
-// Case 4: Custom Multi-Choice Option (e.g. Snacks: Samosa Rs. 35)
-const caseMultiChoice = makeRecord({
-  customItems: {
-    opt_snacks: {
-      id: 'opt_snacks',
-      name: 'Snacks',
-      type: 'multi_choice',
-      eaten: true,
-      item: 'Samosa',
-      price: 35,
-      isIncomplete: false,
-    },
-  },
+test('single meal cancel only clears that meal; day is not fully skipped', () => {
+  const base = createDefaultDayRecord(nonVegStudent, MONDAY, DEFAULT_RATES);
+  const morningCancelled = applyCancelScope(base, 'morning');
+  assert.equal(morningCancelled.morningFood.eaten, false);
+  assert.equal(morningCancelled.dinner.eaten, true);
+  assert.equal(isDayFullySkipped(morningCancelled), false);
+  const dinnerCancelled = applyCancelScope(base, 'dinner');
+  assert.equal(dinnerCancelled.morningFood.eaten, true);
+  assert.equal(dinnerCancelled.dinner.eaten, false);
 });
-const resMultiChoice = calculateDailyCost(caseMultiChoice);
-// 72 + 0 (breakfast skipped) + 72 + 35 = 179
-assert(resMultiChoice.totalCost === 179, `Case 4 Multi-Choice Snacks expected 179, got ${resMultiChoice.totalCost}`);
-assert(resMultiChoice.customBreakdown['opt_snacks']?.chosenItem === 'Samosa', 'Chosen item Samosa preserved');
 
-// Case 5: Custom Multi-Choice Incomplete (eaten but missing price/item)
-const caseMultiIncomplete = makeRecord({
-  customItems: {
-    opt_snacks: {
-      id: 'opt_snacks',
-      name: 'Snacks',
-      type: 'multi_choice',
-      eaten: true,
-      item: '',
-      price: 0,
-      isIncomplete: true,
-    },
-  },
+test('aggregateStudentMonth totals days, items and additional', () => {
+  const monday = createDefaultDayRecord(nonVegStudent, MONDAY, DEFAULT_RATES);
+  const tuesday = {
+    ...createDefaultDayRecord(nonVegStudent, TUESDAY, DEFAULT_RATES),
+    morningFood: { eaten: false, price: 72 },
+    egg: { quantity: 1, unitPrice: 30 },
+    additional: [{ id: 'a1', remark: 'Snack', price: 10 }],
+  };
+  const summary = aggregateStudentMonth([tuesday, monday]);
+  assert.equal(summary.totalDays, 2);
+  assert.equal(summary.dailyBreakdowns[0].date, MONDAY); // sorted ascending
+  assert.equal(summary.morningFoodDays, 1);
+  assert.equal(summary.morningFoodCost, 72);
+  assert.equal(summary.dinnerDays, 2);
+  assert.equal(summary.dinnerCost, 144);
+  assert.equal(summary.paneerQuantity, 1);
+  assert.equal(summary.paneerCost, 75);
+  assert.equal(summary.eggQuantity, 1);
+  assert.equal(summary.eggCost, 30);
+  assert.equal(summary.additionalTotal, 10);
+  assert.equal(summary.additionalEntries, 1);
+  assert.equal(summary.totalAmount, 72 + 144 + 75 + 30 + 10);
 });
-const resMultiIncomplete = calculateDailyCost(caseMultiIncomplete);
-assert(resMultiIncomplete.isIncomplete === true, 'Custom multi-choice incomplete should flag warning');
 
-// Monthly Aggregation Test (including multi-choice custom items)
-const monthly = aggregateMonthlySummary([caseDefault, case2, case3, caseMultiChoice, caseMultiIncomplete]);
-assert(monthly.totalRecordsCount === 5, 'Monthly should count 5 records');
-assert(monthly.incompleteRecordsCount === 1, 'Monthly should flag 1 incomplete record');
-assert(monthly.customItemsSummary['opt_snacks']?.countOrQuantity === 2, 'Monthly snacks eaten count is 2');
-assert(monthly.customItemsSummary['opt_snacks']?.totalCost === 35, 'Monthly snacks cost is 35');
-
-// Bikram Sambat Conversion Test
-const bs = isoToBS('2026-09-12');
-assert(bs.year > 2080, `BS Year should be Bikram Sambat (> 2080), got ${bs.year}`);
-assert(typeof bs.monthName === 'string' && bs.monthName.length > 0, `BS month name exists: ${bs.monthName}`);
-
-// Case 6: getDatesBetween utility
-import { getDatesBetween } from '../src/utils/nepaliDate';
-const rangeDates = getDatesBetween('2026-09-10', '2026-09-13');
-assert(rangeDates.length === 4, `Expected 4 dates in range, got ${rangeDates.length}`);
-assert(rangeDates[0] === '2026-09-10' && rangeDates[3] === '2026-09-13', 'Range bounds match');
-
-// Case 7: Core Items Removability & Defaults Reset
-import { INITIAL_CORE_ENABLED, useCanteenStore } from '../src/store/canteenStore';
-assert(INITIAL_CORE_ENABLED.morningFood === true, 'Morning Food enabled by default');
-assert(INITIAL_CORE_ENABLED.dinner === true, 'Dinner enabled by default');
-assert(INITIAL_CORE_ENABLED.breakfast === true, 'Breakfast enabled by default');
-assert(INITIAL_CORE_ENABLED.masu === true, 'Masu enabled by default');
-assert(INITIAL_CORE_ENABLED.omelette === true, 'Omelette enabled by default');
-
-const store = useCanteenStore.getState();
-store.toggleCoreItem('morningFood');
-assert(useCanteenStore.getState().settings.coreItemsEnabled.morningFood === false, 'Morning food should be disabled after toggle');
-store.resetToHostelDefaults();
-assert(useCanteenStore.getState().settings.coreItemsEnabled.morningFood === true, 'Morning food should be restored after resetToHostelDefaults');
-
-store.deleteCoreItem('dinner');
-assert(useCanteenStore.getState().settings.coreItemsEnabled.dinner === false, 'Dinner should be deleted by deleteCoreItem');
-store.restoreCoreItem('dinner');
-assert(useCanteenStore.getState().settings.coreItemsEnabled.dinner === true, 'Dinner should be restored by restoreCoreItem');
-
-// Case 8: Auto-Save Catchup Engine
-store.setAutoSaveDailyDefaults(false);
-const caughtUpDisabled = store.runAutoSaveCatchup();
-assert(caughtUpDisabled === 0, `When autoSave is false, catchup returns 0, got ${caughtUpDisabled}`);
-
-// Case 9: Day Notes (Diary) Feature
-const savedDay = makeRecord({ date: '2026-09-12', isSaved: true });
-store.saveDayRecord(savedDay);
-store.setDayNote('2026-09-12', 'Ate outside at Lamachaur with friends');
-const dayNoteRecord = store.getRecordForDate('2026-09-12');
-assert(dayNoteRecord !== null && dayNoteRecord.note === 'Ate outside at Lamachaur with friends', 'Day note saved correctly');
-
-// Case 10: Student Profile & Room Number
-store.updateUserProfile({
-  name: 'Jagdish Sah',
-  roomNumber: '214',
-  hostelBlock: 'Block B',
-  showBadgeOnHome: true,
+test('payment status: due / partial / paid / no bill', () => {
+  assert.deepEqual(getPaymentStatus(500, 0), { status: 'due', due: 500 });
+  assert.deepEqual(getPaymentStatus(500, 200), { status: 'partial', due: 300 });
+  assert.deepEqual(getPaymentStatus(500, 500), { status: 'paid', due: 0 });
+  assert.deepEqual(getPaymentStatus(500, 600), { status: 'paid', due: 0 });
+  assert.deepEqual(getPaymentStatus(0, 0), { status: 'paid', due: 0 });
 });
-const currentProfile = useCanteenStore.getState().settings.userProfile;
-assert(currentProfile.name === 'Jagdish Sah', 'Profile name updated');
-assert(currentProfile.roomNumber === '214', 'Profile room number updated');
-assert(currentProfile.hostelBlock === 'Block B', 'Profile hostel block updated');
-assert(currentProfile.showBadgeOnHome === true, 'Profile badge visibility preserved');
 
-// Case 11: Preferences & Meal Reminders Config
-store.setShowDailyNotes(false);
-assert(useCanteenStore.getState().settings.showDailyNotes === false, 'showDailyNotes toggled off');
-store.setShowDailyNotes(true);
-assert(useCanteenStore.getState().settings.showDailyNotes === true, 'showDailyNotes toggled on');
-
-store.setShowFoodAnalytics(false);
-assert(useCanteenStore.getState().settings.showFoodAnalytics === false, 'showFoodAnalytics toggled off');
-store.setShowFoodAnalytics(true);
-assert(useCanteenStore.getState().settings.showFoodAnalytics === true, 'showFoodAnalytics toggled on');
-
-store.updateReminderConfig({
-  enabled: true,
-  morningTime: '08:45',
-  eveningTime: '21:15',
+test('normalizeRates keeps valid numbers and falls back for invalid ones', () => {
+  const rates = normalizeRates({ morningFood: 80, guest: 90, paneer: -5, masu: NaN });
+  assert.equal(rates.morningFood, 80);
+  assert.equal(rates.guest, 90);
+  assert.equal(rates.paneer, DEFAULT_RATES.paneer);
+  assert.equal(rates.masu, DEFAULT_RATES.masu);
 });
-const currentReminder = useCanteenStore.getState().settings.reminderConfig;
-assert(currentReminder.enabled === true, 'Reminder enabled');
-assert(currentReminder.morningTime === '08:45', 'Reminder morning time updated');
-assert(currentReminder.eveningTime === '21:15', 'Reminder evening time updated');
 
-// Case 12: Food Analytics & Hostel Badges Engine
-import { calculateMonthlyAnalytics } from '../src/utils/analytics';
+test('date range generator includes both ends', () => {
+  const dates = getDatesBetween(MONDAY, SATURDAY);
+  assert.equal(dates.length, 6);
+  assert.equal(dates[0], MONDAY);
+  assert.equal(dates[dates.length - 1], SATURDAY);
+});
 
-const testRecordsForAnalytics: DailyRecord[] = [
-  makeRecord({ date: '2026-09-01', masu: { quantity: 2, unitPrice: 75 } }),
-  makeRecord({ date: '2026-09-02', masu: { quantity: 2, unitPrice: 75 } }),
-  makeRecord({ date: '2026-09-03', omelette: { quantity: 4, unitPrice: 30 } }),
-  makeRecord({ date: '2026-09-04', morningFood: { eaten: false, price: 72 }, dinner: { eaten: false, price: 72 } }),
-  makeRecord({ date: '2026-09-05', morningFood: { eaten: false, price: 72 }, dinner: { eaten: false, price: 72 } }),
-];
+test('BS calendar conversion and month date list remain valid', () => {
+  const bs = isoToBS('2026-12-27');
+  assert.equal(bs.year, 2083);
+  assert.equal(bs.monthIndex, 8); // Poush
+  const dates = getISODatesForBSMonth(2083, 8);
+  assert.ok(dates.length >= 29);
+  const first = isoToBS(dates[0]);
+  assert.equal(first.year, 2083);
+  assert.equal(first.monthIndex, 8);
+});
 
-const analytics = calculateMonthlyAnalytics(testRecordsForAnalytics);
-assert(analytics.activeDaysCount === 5, `Analytics active days count is 5, got ${analytics.activeDaysCount}`);
-assert(analytics.totalCost > 0, 'Analytics total cost calculated');
-assert(analytics.averageDailyCost > 0, 'Analytics average daily cost calculated');
-assert(analytics.counts.masuTotal === 4, `Analytics masu count is 4, got ${analytics.counts.masuTotal}`);
-assert(analytics.counts.omeletteTotal === 4, `Analytics omelette count is 4, got ${analytics.counts.omeletteTotal}`);
-assert(analytics.counts.skippedMeals === 4, `Analytics skipped meals count is 4, got ${analytics.counts.skippedMeals}`);
-
-const masuBadge = analytics.badges.find(b => b.id === 'masu_lover');
-assert(masuBadge !== undefined && masuBadge.isUnlocked === true, 'Masu Lover badge unlocked when masu >= 4');
-
-const eggBadge = analytics.badges.find(b => b.id === 'egg_enthusiast');
-assert(eggBadge !== undefined && eggBadge.isUnlocked === true, 'Omelette Fan badge unlocked when omelettes >= 4');
-
-const budgetSaverBadge = analytics.badges.find(b => b.id === 'mess_saver');
-assert(budgetSaverBadge !== undefined && budgetSaverBadge.isUnlocked === true, 'Budget Saver badge unlocked when skipped >= 4');
-
-console.log('\n🎉 ALL WRC HOSTEL TEST CASES (PROFILE, NOTES, ANALYTICS, BADGES, REMINDERS) PASSED!\n');
-
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed > 0) process.exit(1);
